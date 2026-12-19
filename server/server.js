@@ -26,7 +26,10 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // ===== Resolver args (cookies / proxy opsional, untuk cache miss) =====
-const COOKIE_FILE = process.env.ZANSIC_COOKIES || '/etc/zansic/cookies.txt';
+const DEFAULT_COOKIES = process.platform === 'win32'
+  ? path.resolve(__dirname, '../../cookies-live.txt')
+  : '/etc/zansic/cookies.txt';
+const COOKIE_FILE = process.env.ZANSIC_COOKIES || DEFAULT_COOKIES;
 const COOKIE_ARGS = fs.existsSync(COOKIE_FILE) ? ['--cookies', COOKIE_FILE] : [];
 const PROXY_ARGS = process.env.ZANSIC_PROXY ? ['--proxy', process.env.ZANSIC_PROXY] : [];
 const YTDLP_ARGS = [...COOKIE_ARGS, ...PROXY_ARGS];
@@ -267,6 +270,17 @@ app.get('/api/stream/:id', async (req, res) => {
     } catch (err) {
       console.log(`[cache-miss yt-dlp] ${err.message}`);
       if (res.headersSent) { res.destroy(); return; }
+      // 1b. Kalau gagal gara-gara cookies expired/flagged, coba sekali tanpa cookies
+      if (COOKIE_ARGS.length > 0) {
+        try {
+          console.log(`[cache-miss yt-dlp] Retrying ${videoId} without cookies...`);
+          await streamAndCache(videoId, req, res, PROXY_ARGS);
+          return;
+        } catch (retryErr) {
+          console.log(`[cache-miss yt-dlp no-cookies] ${retryErr.message}`);
+          if (res.headersSent) { res.destroy(); return; }
+        }
+      }
     }
 
     // 2. InnerTube multi-klien (engine yt.js)

@@ -32,6 +32,11 @@ export function LibraryProvider({ children }) {
     }
   });
 
+  // Global state untuk navigasi Library & modal "+ Add to Playlist"
+  const [librarySubTab, setLibrarySubTab] = useState('playlists'); // 'favorites' | 'playlists' | 'history'
+  const [selectedPlaylistId, setSelectedPlaylistId] = useState(null);
+  const [playlistPickerTrack, setPlaylistPickerTrack] = useState(null);
+
   useEffect(() => {
     localStorage.setItem('zansic_favorites', JSON.stringify(favorites));
   }, [favorites]);
@@ -69,16 +74,30 @@ export function LibraryProvider({ children }) {
   };
 
   const createPlaylist = (name) => {
-    if (!name.trim()) return;
+    if (!name || !name.trim()) return null;
     const newPl = {
       id: 'pl_' + Date.now(),
       name: name.trim(),
       songs: []
     };
     setPlaylists(prev => [...prev, newPl]);
+    return newPl;
+  };
+
+  const deletePlaylist = (playlistId) => {
+    setPlaylists(prev => prev.filter(pl => pl.id !== playlistId));
+    setSelectedPlaylistId(prev => (prev === playlistId ? null : prev));
+  };
+
+  const renamePlaylist = (playlistId, newName) => {
+    if (!newName || !newName.trim()) return;
+    setPlaylists(prev => prev.map(pl => (
+      pl.id === playlistId ? { ...pl, name: newName.trim() } : pl
+    )));
   };
 
   const addSongToPlaylist = (playlistId, track) => {
+    if (!track || !track.id) return;
     setPlaylists(prev => prev.map(pl => {
       if (pl.id === playlistId) {
         if (pl.songs.some(s => s.id === track.id)) return pl;
@@ -86,6 +105,26 @@ export function LibraryProvider({ children }) {
       }
       return pl;
     }));
+  };
+
+  const addSongsToPlaylist = (playlistId, tracks = []) => {
+    if (!Array.isArray(tracks) || tracks.length === 0) return 0;
+    let addedCount = 0;
+    setPlaylists(prev => prev.map(pl => {
+      if (pl.id !== playlistId) return pl;
+      const existingIds = new Set(pl.songs.map(s => s.id));
+      const uniqueNew = [];
+      for (const t of tracks) {
+        if (t && t.id && !existingIds.has(t.id)) {
+          existingIds.add(t.id);
+          uniqueNew.push(t);
+        }
+      }
+      addedCount = uniqueNew.length;
+      if (uniqueNew.length === 0) return pl;
+      return { ...pl, songs: [...pl.songs, ...uniqueNew] };
+    }));
+    return addedCount;
   };
 
   const removeSongFromPlaylist = (playlistId, trackId) => {
@@ -97,6 +136,29 @@ export function LibraryProvider({ children }) {
     }));
   };
 
+  const isSongInPlaylist = (playlistId, trackId) => {
+    const pl = playlists.find(p => p.id === playlistId);
+    return pl ? pl.songs.some(s => s.id === trackId) : false;
+  };
+
+  const toggleSongInPlaylist = (playlistId, track) => {
+    if (!track || !track.id) return;
+    setPlaylists(prev => prev.map(pl => {
+      if (pl.id !== playlistId) return pl;
+      const exists = pl.songs.some(s => s.id === track.id);
+      if (exists) {
+        return { ...pl, songs: pl.songs.filter(s => s.id !== track.id) };
+      }
+      return { ...pl, songs: [...pl.songs, track] };
+    }));
+  };
+
+  const openPlaylistPicker = (track) => {
+    if (track && track.id) setPlaylistPickerTrack(track);
+  };
+
+  const closePlaylistPicker = () => setPlaylistPickerTrack(null);
+
   return (
     <LibraryContext.Provider value={{
       favorites,
@@ -106,8 +168,20 @@ export function LibraryProvider({ children }) {
       addToHistory,
       playlists,
       createPlaylist,
+      deletePlaylist,
+      renamePlaylist,
       addSongToPlaylist,
-      removeSongFromPlaylist
+      addSongsToPlaylist,
+      removeSongFromPlaylist,
+      isSongInPlaylist,
+      toggleSongInPlaylist,
+      playlistPickerTrack,
+      openPlaylistPicker,
+      closePlaylistPicker,
+      librarySubTab,
+      setLibrarySubTab,
+      selectedPlaylistId,
+      setSelectedPlaylistId
     }}>
       {children}
     </LibraryContext.Provider>

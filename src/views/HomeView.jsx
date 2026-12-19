@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Sparkles, Flame, Radio, Music, Disc3, TrendingUp } from 'lucide-react';
+import { Play, Sparkles, Flame, Radio, Music, Disc3, TrendingUp, ListPlus } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext.jsx';
+import { useLibrary } from '../context/LibraryContext.jsx';
 import PrayerWidget from '../components/PrayerWidget.jsx';
 
 export default function HomeView({ onSearchQuery }) {
   const { playTrack, currentTrack, isPlaying } = usePlayer();
+  const { openPlaylistPicker } = useLibrary();
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -144,6 +146,16 @@ export default function HomeView({ onSearchQuery }) {
                           <Play className="w-5 h-5 fill-white translate-x-0.5" />
                         </div>
                       </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openPlaylistPicker(track);
+                        }}
+                        className="absolute top-2 right-2 p-2 rounded-xl bg-black/60 hover:bg-[#FA2D48] backdrop-blur-md border border-white/15 text-white opacity-0 group-hover:opacity-100 transition-all shadow-lg"
+                        title="Add to Playlist"
+                      >
+                        <ListPlus className="w-4 h-4" />
+                      </button>
                     </div>
 
                     <h4 className={`text-sm font-bold truncate ${isCurrent ? 'text-[#FA2D48]' : 'text-white'}`}>

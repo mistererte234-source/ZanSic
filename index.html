@@ -38,9 +38,28 @@
         background: rgba(255, 255, 255, 0.25);
       }
     </style>
+    <link rel="manifest" href="/manifest.json?v=2" />
   </head>
   <body class="bg-[#05070f] text-white antialiased overflow-x-hidden selection:bg-[#FA2D48]/30 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
+    <script>
+      if ('serviceWorker' in navigator) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+            .then(reg => {
+              reg.update();
+              console.log('✅ SW registered:', reg.scope);
+            })
+            .catch(err => console.error('❌ SW registration failed:', err));
+        });
+      }
+    </script>
 </html>

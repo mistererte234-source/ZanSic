@@ -5,7 +5,13 @@ import { usePlayer } from '../context/PlayerContext.jsx';
 import SidebarCalendar from './SidebarCalendar.jsx';
 
 export default function Sidebar({ activeTab, setActiveTab }) {
-  const { playlists, favorites } = useLibrary();
+  const {
+    playlists,
+    favorites,
+    setLibrarySubTab,
+    selectedPlaylistId,
+    setSelectedPlaylistId
+  } = useLibrary();
   const { isPlaying } = usePlayer();
 
   const navItems = [
@@ -72,7 +78,11 @@ export default function Sidebar({ activeTab, setActiveTab }) {
           <p className="px-3 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-2">My Collection</p>
           
           <button
-            onClick={() => setActiveTab('library')}
+            onClick={() => {
+              setLibrarySubTab('favorites');
+              setSelectedPlaylistId(null);
+              setActiveTab('library');
+            }}
             className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-all"
           >
             <div className="flex items-center gap-3">
@@ -85,7 +95,11 @@ export default function Sidebar({ activeTab, setActiveTab }) {
           </button>
 
           <button
-            onClick={() => setActiveTab('library')}
+            onClick={() => {
+              setLibrarySubTab('playlists');
+              setSelectedPlaylistId(null);
+              setActiveTab('library');
+            }}
             className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-all"
           >
             <div className="flex items-center gap-3">
@@ -96,6 +110,32 @@ export default function Sidebar({ activeTab, setActiveTab }) {
               {playlists.length}
             </span>
           </button>
+
+          {playlists.length > 0 && (
+            <div className="pl-4 pt-1 space-y-0.5">
+              {playlists.map((pl) => {
+                const isSelected = activeTab === 'library' && selectedPlaylistId === pl.id;
+                return (
+                  <button
+                    key={pl.id}
+                    onClick={() => {
+                      setLibrarySubTab('playlists');
+                      setSelectedPlaylistId(pl.id);
+                      setActiveTab('library');
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-all ${
+                      isSelected
+                        ? 'bg-white/10 text-white font-semibold'
+                        : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <span className="truncate">{pl.name}</span>
+                    <span className="text-[10px] text-zinc-500 font-mono ml-2">{pl.songs.length}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <SidebarCalendar />

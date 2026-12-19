@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pause, SkipBack, SkipForward, Heart, Repeat, Shuffle, ChevronDown } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Heart, Repeat, Shuffle, ChevronDown, ListPlus } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext.jsx';
 import { useLibrary } from '../context/LibraryContext.jsx';
 import LyricsView from './LyricsView.jsx';
@@ -10,7 +10,7 @@ export default function NowPlayingModal() {
     currentTime, duration, seek, isLooping, setIsLooping,
     isShuffle, setIsShuffle, isModalOpen, setIsModalOpen, modalTab, setModalTab
   } = usePlayer();
-  const { isFavorite, toggleFavorite } = useLibrary();
+  const { isFavorite, toggleFavorite, openPlaylistPicker } = useLibrary();
 
   if (!isModalOpen || !currentTrack) return null;
 
@@ -43,9 +43,18 @@ export default function NowPlayingModal() {
           <p className="text-xs text-white/50 uppercase tracking-widest">Now Playing</p>
           <p className="text-sm font-medium text-white truncate max-w-[200px]">{currentTrack.album || 'ZanSic'}</p>
         </div>
-        <button onClick={() => toggleFavorite(currentTrack)} className="p-2">
-          <Heart className={`w-5 h-5 ${fav ? 'fill-pink-500 text-pink-500' : 'text-white/70'}`} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => openPlaylistPicker(currentTrack)}
+            className="p-2 text-white/70 hover:text-white"
+            title="Add to Playlist"
+          >
+            <ListPlus className="w-5 h-5" />
+          </button>
+          <button onClick={() => toggleFavorite(currentTrack)} className="p-2" title="Favorite">
+            <Heart className={`w-5 h-5 ${fav ? 'fill-pink-500 text-pink-500' : 'text-white/70'}`} />
+          </button>
+        </div>
       </div>
 
       {/* Content: lyrics = relative wrapper definite height; art = centered */}

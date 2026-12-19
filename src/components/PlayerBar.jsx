@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Pause, SkipForward, Heart, Maximize2, Volume2, VolumeX } from 'lucide-react';
+import { Play, Pause, SkipForward, Heart, Maximize2, Volume2, VolumeX, ListPlus } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext.jsx';
 import { useLibrary } from '../context/LibraryContext.jsx';
 
@@ -18,7 +18,7 @@ export default function PlayerBar() {
     setIsMuted
   } = usePlayer();
 
-  const { isFavorite, toggleFavorite } = useLibrary();
+  const { isFavorite, toggleFavorite, openPlaylistPicker } = useLibrary();
   const [hoverVol, setHoverVol] = useState(false);
 
   if (!currentTrack) return null;
@@ -50,7 +50,15 @@ export default function PlayerBar() {
           </div>
 
           <div className="flex items-center gap-1">
-            <button onClick={() => toggleFavorite(currentTrack)} className="p-2 text-zinc-400 hover:text-white">
+            <button
+              onClick={() => openPlaylistPicker(currentTrack)}
+              className="p-2 text-zinc-400 hover:text-white"
+              title="Add to Playlist"
+            >
+              <ListPlus className="w-4 h-4" />
+            </button>
+
+            <button onClick={() => toggleFavorite(currentTrack)} className="p-2 text-zinc-400 hover:text-white" title="Favorite">
               <Heart className={`w-4 h-4 ${fav ? 'fill-pink-500 text-pink-500' : ''}`} />
             </button>
 

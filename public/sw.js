@@ -1,23 +1,73 @@
-const CACHE = 'zansic-v4';
-const SHELL = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png', '/logo-mark.png'];
+const CACHE = 'zansic-v8';
+const SHELL = [
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/logo-mark.png'
+];
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(SHELL))
+      .then(() => self.skipWaiting())
+  );
 });
+
+// Activate: sapu bersih cache lama (termasuk zansic-v6) & auto-refresh tab lama sekali
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    const oldKeys = keys.filter((k) => k !== CACHE);
+    await Promise.all(oldKeys.map((k) => caches.delete(k)));
+    await self.clients.claim();
+
+    if (oldKeys.length > 0) {
+      const windowClients = await self.clients.matchAll({ type: 'window' });
+      for (const client of windowClients) {
+        try {
+          await client.navigate(client.url);
+        } catch {}
+      }
+    }
+  })());
 });
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith('/api/')) return;   // audio/stream: jangan cache
-  if (req.headers.has('range')) return;           // partial 206: passthrough
-  if (req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
-    e.respondWith(fetch(req).then((res) => { const c = res.clone(); caches.open(CACHE).then((cc) => cc.put(req, c)); return res; })
-      .catch(() => caches.match(req).then((r) => r || caches.match('/index.html'))));
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
+
+  // PENTING: HTML / Navigasi WAJIB Network-First supaya update build langsung tampil!
+  const isHTML =
+    req.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html');
+
+  if (isHTML) {
+    e.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
     return;
   }
-  if (url.origin === location.origin) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then((cc) => cc.put(req, c)); } return res; })));
-  }
+
+  // Static assets (/assets/* dengan hash): Cache-First
+  e.respondWith(
+    caches.match(req).then((hit) => {
+      return hit || fetch(req).then((res) => {
+        if (res.ok && req.url.includes('/assets/')) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      });
+    })
+  );
 });

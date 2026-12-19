@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, Play, Clock, Sparkles, Filter, Music2 } from 'lucide-react';
+import { Search, X, Play, Clock, Sparkles, Filter, Music2, Heart, ListPlus } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext.jsx';
 import { useLibrary } from '../context/LibraryContext.jsx';
 
 export default function SearchView({ initialQuery = '' }) {
   const { playTrack, currentTrack, isPlaying } = usePlayer();
-  const { toggleFavorite, isFavorite } = useLibrary();
+  const { toggleFavorite, isFavorite, openPlaylistPicker } = useLibrary();
 
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState([]);
@@ -179,9 +179,33 @@ export default function SearchView({ initialQuery = '' }) {
                     </div>
                   </div>
 
-                  <span className="text-xs text-zinc-400 ml-3 font-mono">
-                    {track.duration || '3:30'}
-                  </span>
+                  <div className="flex items-center gap-1 ml-2">
+                    <span className="text-xs text-zinc-400 mr-1 font-mono hidden sm:inline">
+                      {track.duration || '3:30'}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFavorite(track);
+                      }}
+                      className={`p-1.5 rounded-xl transition-colors ${
+                        isFavorite(track.id) ? 'text-pink-500' : 'text-zinc-400 hover:text-white'
+                      }`}
+                      title="Favorite"
+                    >
+                      <Heart className={`w-4 h-4 ${isFavorite(track.id) ? 'fill-current' : ''}`} />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openPlaylistPicker(track);
+                      }}
+                      className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                      title="Add to Playlist"
+                    >
+                      <ListPlus className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
