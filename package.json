@@ -21,11 +21,13 @@
     "youtubei.js": "^18.3.0"
   },
   "devDependencies": {
+    "@vitejs/plugin-legacy": "^6.1.1",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "tailwindcss-animate": "^1.0.7",
+    "terser": "^5.51.4",
     "vite": "^6.0.7"
   }
 }
